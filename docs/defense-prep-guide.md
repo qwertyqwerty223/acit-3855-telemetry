@@ -45,18 +45,18 @@ flowchart LR
 
 ## 2. Quick Reference: URLs, Ports & Credentials
 
-| Service | Host URL | Credentials / Notes |
-| :--- | :--- | :--- |
-| **Receiver Swagger UI** | `http://localhost:8080/ui/` | `POST /auth/login`, `POST /auth/access-check`, `GET /status` |
-| **Processing Swagger UI** | `http://localhost:8100/ui/` | `GET /stats` |
-| **Storage API** | *Internal only* (`http://storage:8090`) | Not exposed to host by default (see Section 8) |
-| **Redpanda Console** | `http://localhost:8085/` | Topics: `login`, `accessChecks`; Group: `storage_worker_group` |
-| **Grafana** | `http://localhost:3000/` | `admin` / `password` |
-| **Prometheus** | `http://localhost:9090/` | Scrapes `redpanda:9644` every 5s |
-| **Grafana Alloy UI** | `http://localhost:12345/` | Pipeline debugging UI for Docker log collection |
-| **Loki** | `http://localhost:3100/` | Log store (no web UI; queried via Grafana) |
-| **MySQL (`db`)** | *Internal* `db:3306` | DB: `events` \| User: `skibidi` \| Pass: `helpme` |
-| **Redis (`redis`)** | *Internal* `redis:6379` | Key: `stats` (JSON string), AOF persistence enabled |
+| Service                   | Host URL                                | Credentials / Notes                                            |
+| :------------------------ | :-------------------------------------- | :------------------------------------------------------------- |
+| **Receiver Swagger UI**   | `http://localhost:8080/ui/`             | `POST /auth/login`, `POST /auth/access-check`, `GET /status`   |
+| **Processing Swagger UI** | `http://localhost:8100/ui/`             | `GET /stats`                                                   |
+| **Storage API**           | _Internal only_ (`http://storage:8090`) | Not exposed to host by default (see Section 8)                 |
+| **Redpanda Console**      | `http://localhost:8085/`                | Topics: `login`, `accessChecks`; Group: `storage_worker_group` |
+| **Grafana**               | `http://localhost:3000/`                | `admin` / `password`                                           |
+| **Prometheus**            | `http://localhost:9090/`                | Scrapes `redpanda:9644` every 5s                               |
+| **Grafana Alloy UI**      | `http://localhost:12345/`               | Pipeline debugging UI for Docker log collection                |
+| **Loki**                  | `http://localhost:3100/`                | Log store (no web UI; queried via Grafana)                     |
+| **MySQL (`db`)**          | _Internal_ `db:3306`                    | DB: `events` \| User: `skibidi` \| Pass: `helpme`              |
+| **Redis (`redis`)**       | _Internal_ `redis:6379`                 | Key: `stats` (JSON string), AOF persistence enabled            |
 
 > [!WARNING]
 > **Avoid `docker compose down` mid-demo unless you want MySQL wiped!**
@@ -69,6 +69,7 @@ flowchart LR
 ### Send a Single Event (`curl`)
 
 **Login event:**
+
 ```bash
 curl -i -X POST http://localhost:8080/auth/login \
   -H "Content-Type: application/json" \
@@ -82,6 +83,7 @@ curl -i -X POST http://localhost:8080/auth/login \
 ```
 
 **Access check event:**
+
 ```bash
 curl -i -X POST http://localhost:8080/auth/access-check \
   -H "Content-Type: application/json" \
@@ -93,12 +95,14 @@ curl -i -X POST http://localhost:8080/auth/access-check \
     "access_granted": false
   }'
 ```
+
 Expected response: `HTTP/1.1 201 Created` (or `503 Service Unavailable` if Redpanda is stopped).
-*(You can also send single events directly from Receiver Swagger UI at `http://localhost:8080/ui/`.)*
+_(You can also send single events directly from Receiver Swagger UI at `http://localhost:8080/ui/`.)_
 
 ### Send Multiple Events with JMeter (CLI)
 
 Your helper script [run_jmeter.sh](file:///mnt/mmc-SR128_0x2b0935f3-part1/University%20Classes/BCIT/BCIT_term_4/ACIT_3855_service_based_architecture/courseProject/run_jmeter.sh) takes `<threads> <loops> [plan_file]`:
+
 ```bash
 # Default: 10 threads x 1 loop = 10 logins + 10 access checks (20 total events)
 ./run_jmeter.sh
@@ -109,6 +113,7 @@ Your helper script [run_jmeter.sh](file:///mnt/mmc-SR128_0x2b0935f3-part1/Univer
 # Optional 3rd arg for alternate plans in tests/plans/:
 ./run_jmeter.sh 5 2 plan-login-only.jmx
 ```
+
 HTML report is generated at `tests/reports/report/index.html`.
 
 ---
@@ -116,15 +121,17 @@ HTML report is generated at `tests/reports/report/index.html`.
 ## 4. Run JMeter Manually (GUI) & Change Parameters / Random Ranges
 
 ### Launch the GUI with your main test plan
+
 ```bash
 jmeter -t tests/plans/acit-3855-IAM-telemetry-test-plan.jmx
 ```
 
 ### What to click in the left tree (from [acit-3855-IAM-telemetry-test-plan.jmx](file:///mnt/mmc-SR128_0x2b0935f3-part1/University%20Classes/BCIT/BCIT_term_4/ACIT_3855_service_based_architecture/courseProject/tests/plans/acit-3855-IAM-telemetry-test-plan.jmx))
+
 1. **Change threads / ramp-up / loops:** Click **`REST-concurrent-requests`** (Thread Group):
-   - *Number of Threads*: currently `${__P(threads, 10)}` — replace with a number (e.g., `5`) or change the default (`${__P(threads, 5)}`).
-   - *Ramp-up period*: currently `1` second.
-   - *Loop Count*: currently `${__P(loops, 1)}` — replace with a number or update the default.
+   - _Number of Threads_: currently `${__P(threads, 10)}` — replace with a number (e.g., `5`) or change the default (`${__P(threads, 5)}`).
+   - _Ramp-up period_: currently `1` second.
+   - _Loop Count_: currently `${__P(loops, 1)}` — replace with a number or update the default.
 2. **Change Login random ranges:** Click **`HTTP Request - Login Attempts`** -> **Body Data**:
    - `failed_attempts`: `${__Random(0,100,)}` -> change `0,100` to whatever range the instructor asks (e.g., `${__Random(50,500,)}` to prove `max_failed_attempts` updates!).
    - `ip_address`: `${__Random(1,255)}.${__Random(0,255)}...`
@@ -140,6 +147,7 @@ jmeter -t tests/plans/acit-3855-IAM-telemetry-test-plan.jmx
 ## 5. Stop, Start, and Rebuild Any Service
 
 **Your 13 Docker Compose service names** (from [docker-compose.yml](file:///mnt/mmc-SR128_0x2b0935f3-part1/University%20Classes/BCIT/BCIT_term_4/ACIT_3855_service_based_architecture/courseProject/docker-compose.yml)):
+
 - **Custom-built services (have Dockerfiles):** `receiver`, `storage`, `storage-worker`, `processing`, `processing-worker`
 - **Prebuilt image services:** `db`, `redis`, `redpanda`, `redpanda-console`, `prometheus`, `loki`, `alloy`, `grafana`
 
@@ -193,6 +201,7 @@ docker compose logs -f | grep -iE "ERROR|WARNING|503|unavailable|retry|duplicate
 Reference: [docs/lab-10-resilience.md](file:///mnt/mmc-SR128_0x2b0935f3-part1/University%20Classes/BCIT/BCIT_term_4/ACIT_3855_service_based_architecture/courseProject/docs/lab-10-resilience.md)
 
 ### The 5 Core Guarantees You Built
+
 1. **Predictable Startup (No Crash Loops):**
    - `receiver` ([receiver.py](file:///mnt/mmc-SR128_0x2b0935f3-part1/University%20Classes/BCIT/BCIT_term_4/ACIT_3855_service_based_architecture/courseProject/receiver/receiver.py)): `start_producer()` retries connecting to Redpanda with exponential backoff (1s -> 2s -> 4s ... capped at 30s) inside the ASGI lifespan.
    - `storage` & `storage-worker`: `init_db()` retries creating tables up to 10 times (2s apart) if MySQL isn't ready; `create_engine(..., pool_pre_ping=True)` discards stale connections automatically.
@@ -217,12 +226,12 @@ Reference: [docs/lab-10-resilience.md](file:///mnt/mmc-SR128_0x2b0935f3-part1/Un
 
 ### Outage Matrix (Quick Mental Cheat Sheet)
 
-| If you stop... | What fails / returns 503? | What keeps working? | Recovery behavior |
-| :--- | :--- | :--- | :--- |
-| **`redis`** | `processing` `GET /stats` -> **503** | Receiver -> Kafka -> Storage -> MySQL all work normally | `processing` & `processing-worker` auto-reconnect; stats catch up on next 5s poll |
-| **`db`** | `storage` API -> **503**; `storage-worker` retries DB | `receiver` keeps accepting **201** & buffering in Kafka; `processing` still serves cached Redis stats | Bring `db` back -> `storage-worker` drains Kafka queue -> `processing-worker` catches up |
-| **`storage-worker`** | Nothing returns 503 | `receiver` buffers in Kafka; `storage` & `processing` serve existing data | Start `storage-worker` -> drains buffered lag from Kafka |
-| **`redpanda`** | `receiver` POST endpoints -> **503** | `storage` & `processing` serve existing data | Start `redpanda` -> `receiver` auto-resumes publishing |
+| If you stop...       | What fails / returns 503?                             | What keeps working?                                                                                   | Recovery behavior                                                                        |
+| :------------------- | :---------------------------------------------------- | :---------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------- |
+| **`redis`**          | `processing` `GET /stats` -> **503**                  | Receiver -> Kafka -> Storage -> MySQL all work normally                                               | `processing` & `processing-worker` auto-reconnect; stats catch up on next 5s poll        |
+| **`db`**             | `storage` API -> **503**; `storage-worker` retries DB | `receiver` keeps accepting **201** & buffering in Kafka; `processing` still serves cached Redis stats | Bring `db` back -> `storage-worker` drains Kafka queue -> `processing-worker` catches up |
+| **`storage-worker`** | Nothing returns 503                                   | `receiver` buffers in Kafka; `storage` & `processing` serve existing data                             | Start `storage-worker` -> drains buffered lag from Kafka                                 |
+| **`redpanda`**       | `receiver` POST endpoints -> **503**                  | `storage` & `processing` serve existing data                                                          | Start `redpanda` -> `receiver` auto-resumes publishing                                   |
 
 > [!CAUTION]
 > **Subtle demo tip for stopping `db`:** `storage_worker.py` retries a single message 5 times (`2+4+8+16+30s` = ~60s). If you bring `db` back within ~60s, it drains immediately on its own. If `db` was down longer than 60s and uncommitted messages were polled past in-memory, a quick `docker compose restart storage-worker` immediately rewinds to the broker's last committed offset and drains 100% of them with zero duplicates (thanks to `unique=True` on `trace_id`).
@@ -271,6 +280,7 @@ docker compose exec redis ls -la /data/appendonlydir
 ```
 
 Fields stored in Redis `"stats"`:
+
 - `total_login_events`, `total_access_checks`
 - `max_failed_attempts`, `max_privilege_level`
 - `latest_login_timestamp`, `last_login_id` (watermark + tie-breaker)
@@ -282,6 +292,7 @@ Fields stored in Redis `"stats"`:
 ## 11. Purge Data from Any Persistent Data Store
 
 ### A. Purge MySQL Database
+
 ```bash
 # Option 1 (easiest — calls storage API's POST /reset to drop & recreate tables):
 docker compose exec storage curl -X POST http://storage:8090/reset
@@ -295,16 +306,20 @@ docker compose exec storage curl http://storage:8090/status
 ```
 
 ### B. Purge Kafka Topics (Redpanda)
+
 - **Via Redpanda Console UI (`http://localhost:8085/`):** Topics -> `login` (and `accessChecks`) -> **Actions** -> **Delete Topic** (or Delete Records).
 - **Via CLI (`rpk`):**
+
   ```bash
   docker compose exec redpanda rpk topic delete login accessChecks
   docker compose exec redpanda rpk topic create login accessChecks
   docker compose restart storage-worker
   ```
-  *(Restarting `storage-worker` ensures the consumer re-subscribes cleanly to the recreated topics.)*
+
+  _(Restarting `storage-worker` ensures the consumer re-subscribes cleanly to the recreated topics.)_
 
 ### C. Purge Processing Statistics (Redis)
+
 ```bash
 docker compose exec redis redis-cli DEL stats
 docker compose restart processing-worker
@@ -315,7 +330,9 @@ docker compose restart processing-worker
 > Because `processing-worker` holds `cached_stats` in memory (for resilience during Redis outages), deleting the Redis key alone will cause the worker to write its old in-memory totals back to Redis on the next new event. Restarting `processing-worker` resets `cached_stats` and re-initializes Redis `"stats"` to all zeros.
 
 ### D. Full Clean-Slate Reset (All 3 Stores Together)
+
 Run in this exact order so nothing replays stale data:
+
 ```bash
 docker compose stop storage-worker processing-worker
 docker compose exec redpanda rpk topic delete login accessChecks
@@ -330,6 +347,7 @@ docker compose start storage-worker processing-worker
 ## 12. Monitoring Setup (Prometheus, Alloy, Loki, Grafana)
 
 ### How the Observability Stack Works
+
 1. **Prometheus (`http://localhost:9090/`):**
    - Pull-based time-series database configured in [prometheus/prometheus.yml](file:///mnt/mmc-SR128_0x2b0935f3-part1/University%20Classes/BCIT/BCIT_term_4/ACIT_3855_service_based_architecture/courseProject/prometheus/prometheus.yml).
    - Scrapes every **`5s`** from job **`redpanda`** at target **`redpanda:9644`** (Redpanda's built-in Prometheus metrics endpoint).
@@ -353,14 +371,18 @@ docker compose start storage-worker processing-worker
      4. **Loki** -> `http://loki:3100`
 
 ### Explaining Your Grafana Dashboard Values
+
 During your demo, show **end-to-end consistency** across the dashboard panels:
+
 - **MySQL panels (Stat):** Row counts directly from `SELECT COUNT(id) FROM events.login_event` and `events.access_check`.
 - **Processing panels (Infinity Stat):** Cumulative `total_login_events`, `total_access_checks`, `max_failed_attempts`, `max_privilege_level` fetched from `http://processing:8100/stats`.
 - **Kafka queue panels (Prometheus Stat / Time series):** Message counts computed via PromQL:
+
   ```promql
   sum(vectorized_cluster_partition_end_offset{topic="login"}) - sum(vectorized_cluster_partition_start_offset{topic="login"})
   ```
-  *(and similarly for `topic="accessChecks"`, or summed across topics).*
+
+  _(and similarly for `topic="accessChecks"`, or summed across topics)._
 - **Consistency check to point out:** After running JMeter (`threads × loops`), **Kafka topic count = MySQL row count = Processing `total_*` count** (within the 5-second `POLL_INTERVAL` / Prometheus `scrape_interval`), and the max values match the random ranges you sent.
 
 ---
@@ -370,19 +392,25 @@ During your demo, show **end-to-end consistency** across the dashboard panels:
 Your Grafana dashboard uses the **Loki** data source (fed by Alloy) so you can view and filter live container logs without touching a terminal.
 
 ### What to Demonstrate
+
 1. **Trace a single event by `trace_id`:**
    - Send one event (or grab a `trace_id` from Receiver logs or Redpanda Console).
    - Type/paste that `trace_id` into your dashboard's search/textbox variable (or run it in **Explore -> Loki**):
+
      ```logql
      {service=~"receiver|storage-worker|storage"} |= "<trace_id>"
      ```
+
    - Show the event flowing from `receiver` ("Received 'login' event...") -> `storage-worker` ("Stored event 'login' from Kafka...")!
 2. **Spot fault tolerance / outages live:**
    - Stop `db` or `redis` or `redpanda`, trigger requests, and filter logs for warnings/errors/retries:
+
      ```logql
      {service=~"receiver|storage|storage-worker|processing|processing-worker"} |~ "(?i)WARNING|ERROR|503|unavailable|retry|degraded|duplicate"
      ```
+
 3. **Filter by a single service:**
+
    ```logql
    {service="storage-worker"}
    ```
@@ -392,6 +420,7 @@ Your Grafana dashboard uses the **Loki** data source (fed by Alloy) so you can v
 ## 14. 2-Minute Pre-Defense Sanity Checklist
 
 Before walking into your presentation, run these 4 checks so there are zero surprises:
+
 1. `docker compose up -d && docker compose ps` — verify all containers are **Up (healthy)**.
 2. Open tabs ready to go:
    - Grafana: `http://localhost:3000/` (verify all 4 data sources & panels load, log panels show recent logs)
