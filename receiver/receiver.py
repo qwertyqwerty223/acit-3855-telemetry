@@ -7,7 +7,6 @@ import time
 from contextlib import asynccontextmanager
 
 import connexion
-import requests
 import uvicorn
 import yaml
 from aiokafka import AIOKafkaProducer
