@@ -7,6 +7,7 @@ import yaml
 from datetime import datetime, UTC
 import requests
 import redis
+from redis.exceptions import RedisError
 
 # Load logging configuration
 with open("log_conf.yml", 'r') as f:
@@ -41,7 +42,7 @@ def init_stats(client):
         if not data:
             logger.info("Initializing default statistics in Redis...")
             client.set("stats", json.dumps(DEFAULT_STATS))
-    except redis.exceptions.RedisError as e:
+    except RedisError as e:
         logger.warning(f"Could not initialize statistics in Redis (will retry on next cycle): {e}")
 
 def fetch_events(endpoint, after_timestamp, last_id=0):
@@ -79,7 +80,7 @@ def process_events():
                 raw_stats = client.get("stats")
                 if raw_stats:
                     cached_stats = json.loads(raw_stats)
-            except redis.exceptions.RedisError as e:
+            except RedisError as e:
                 logger.warning(f"Redis unavailable while reading stats: {e}. Using in-memory state.")
 
             last_login_ts = cached_stats.get("latest_login_timestamp")
@@ -139,7 +140,7 @@ def process_events():
                         client.set("stats", json.dumps(cached_stats))
                         logger.info("Statistics successfully updated and saved to Redis.")
                         logger.debug(f"Updated statistics values: {cached_stats}")
-                    except redis.exceptions.RedisError as e:
+                    except RedisError as e:
                         logger.error(f"Failed to persist updated statistics to Redis (will retry next cycle): {e}")
                 else:
                     logger.debug("No new events to process in this cycle.")

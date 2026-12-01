@@ -162,7 +162,7 @@
           <boolProp name="CounterConfig.per_user">true</boolProp>
         </CounterConfig>
         <hashTree/>
-        <CounterConfig guiclass="CounterConfigGui" testclass="CounterConfig" testname="random_hour">
+        <CounterConfig guiclass="CounterConfigGui" testclass="CounterConfig" testname="random_hour" enabled="true">
           <stringProp name="CounterConfig.start">1</stringProp>
           <stringProp name="CounterConfig.end">24</stringProp>
           <stringProp name="CounterConfig.incr">1</stringProp>
@@ -171,7 +171,7 @@
           <boolProp name="CounterConfig.per_user">true</boolProp>
         </CounterConfig>
         <hashTree/>
-        <CounterConfig guiclass="CounterConfigGui" testclass="CounterConfig" testname="random_minute">
+        <CounterConfig guiclass="CounterConfigGui" testclass="CounterConfig" testname="random_minute" enabled="true">
           <stringProp name="CounterConfig.start">1</stringProp>
           <stringProp name="CounterConfig.end">60</stringProp>
           <stringProp name="CounterConfig.incr">1</stringProp>
@@ -180,7 +180,7 @@
           <boolProp name="CounterConfig.per_user">true</boolProp>
         </CounterConfig>
         <hashTree/>
-        <Arguments guiclass="ArgumentsPanel" testclass="Arguments" testname="resource_path_list">
+        <Arguments guiclass="ArgumentsPanel" testclass="Arguments" testname="resource_path_list" enabled="true">
           <collectionProp name="Arguments.arguments">
             <elementProp name="path_1" elementType="Argument">
               <stringProp name="Argument.name">path_1</stringProp>
