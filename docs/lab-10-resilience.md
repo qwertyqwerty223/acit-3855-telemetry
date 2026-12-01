@@ -42,7 +42,7 @@ The objective of Lab 10 is to make the entire security telemetry platform resili
 - **Worker Retry & Offset Commits:**
   - Wrap database writes in `save_to_db_with_retry()` with exponential backoff on `OperationalError`.
   - Handle `IntegrityError` as an idempotent duplicate: log info and treat as success so the offset can be committed.
-  - Call `consumer.commit(msg, asynchronous=False)` only after successful DB persistence.
+  - Call `consumer.commit(message=msg, asynchronous=False)` only after successful DB persistence.
   - Catch malformed JSON messages, log an error, and commit offset to avoid poison-pill loops.
 - **Storage Read API:** Wrap `session.query()` calls in `storage.py` with try-except blocks catching `SQLAlchemyError` / `OperationalError` to return HTTP `503` when MySQL is down.
 - **OpenAPI Update:** Add `503` responses to `storage.yaml`.

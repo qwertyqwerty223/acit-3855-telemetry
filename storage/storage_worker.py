@@ -3,10 +3,9 @@ import logging
 import logging.config
 import os
 import signal
-import sys
 import time
 import yaml
-from confluent_kafka import Consumer, KafkaError, KafkaException
+from confluent_kafka import Consumer, KafkaException
 from sqlalchemy import create_engine
 from sqlalchemy.exc import IntegrityError, OperationalError, SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
@@ -140,27 +139,34 @@ def main():
             if msg is None:
                 continue
 
-            if msg.error():
-                if msg.error().fatal():
-                    raise KafkaException(msg.error())
-                logger.warning("Kafka error: %s", msg.error())
+            err = msg.error()
+            if err is not None:
+                if err.fatal():
+                    raise KafkaException(err)
+                logger.warning("Kafka error: %s", err)
+                continue
+
+            raw_value = msg.value()
+            if raw_value is None:
+                logger.error("Empty message at offset %s, skipping.", msg.offset())
+                consumer.commit(message=msg, asynchronous=False)
                 continue
 
             try:
-                payload = json.loads(msg.value().decode("utf-8"))
+                payload = json.loads(raw_value.decode("utf-8"))
             except (ValueError, UnicodeDecodeError, json.JSONDecodeError) as e:
-                logger.error("Malformed message at offset %d, skipping: %s", msg.offset(), e)
+                logger.error("Malformed message at offset %s, skipping: %s", msg.offset(), e)
                 # Commit offset for malformed message so it does not block the consumer loop
-                consumer.commit(msg, asynchronous=False)
+                consumer.commit(message=msg, asynchronous=False)
                 continue
 
             success = save_to_db_with_retry(msg.topic(), payload)
             if success:
                 # Commit offset synchronously only after successful DB storage or idempotent deduplication
-                consumer.commit(msg, asynchronous=False)
+                consumer.commit(message=msg, asynchronous=False)
             else:
                 logger.warning(
-                    "DB persistence failed for offset %d. Offset not committed; will re-attempt.",
+                    "DB persistence failed for offset %s. Offset not committed; will re-attempt.",
                     msg.offset()
                 )
                 time.sleep(2)

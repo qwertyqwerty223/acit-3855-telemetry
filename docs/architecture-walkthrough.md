@@ -116,16 +116,16 @@ Point out the `trace_id`, partition, and offset in the log line (copy that `trac
 **What to say:**
 > "`storage-worker` is a standalone background consumer daemon separated from the HTTP API. It pulls messages from Redpanda, writes them into MySQL using SQLAlchemy, and only commits its Kafka offset **after** MySQL confirms the commit."
 
-**What's happening under the hood ([storage_worker.py](../storage/storage_worker.py#L90-L166) & [models.py](../storage/models.py#L9-L59)):**
+**What's happening under the hood ([storage_worker.py](../storage/storage_worker.py#L89-L173) & [models.py](../storage/models.py#L9-L59)):**
 
 1. **Consumer setup:** Subscribes to `["login", "accessChecks"]` under `group.id: "storage_worker_group"` with `auto.offset.reset: "earliest"` and **`enable.auto.commit: False`**.
 2. **Reliable DB writes:** `save_to_db_with_retry()` opens a SQLAlchemy session (engine configured with `pool_pre_ping=True` to drop dead connections), inserts a `LoginEvent` or `AccessCheck` row, and commits.
 3. **Microsecond precision:** MySQL stores `recorded_timestamp` using **`DATETIME(fsp=6)`** so high-concurrency events don't collide on the same second.
-4. **Manual offset commit (At-Least-Once Delivery):** `consumer.commit(msg, asynchronous=False)` runs **only** if `save_to_db_with_retry()` returns `True`.
+4. **Manual offset commit (At-Least-Once Delivery):** `consumer.commit(message=msg, asynchronous=False)` runs **only** if `save_to_db_with_retry()` returns `True`.
 5. **Fault tolerance built in:**
    - **DB outage (`OperationalError`):** Retries up to 5 times with exponential backoff (`2, 4, 8, 16, 30s`) without committing the offset.
    - **Duplicate redelivery (`IntegrityError`):** `trace_id` has a `UNIQUE` constraint in MySQL. If a message is redelivered, `storage-worker` catches `IntegrityError`, logs the duplicate, and commits the offset cleanly (idempotent).
-   - **Poison pill (bad JSON):** Logs the malformed message and commits its offset so it can't block the queue forever.
+   - **Poison pill (empty or malformed JSON):** Logs empty/invalid messages and commits their offsets so they can't block the queue forever.
 
 **Prove it live:**
 

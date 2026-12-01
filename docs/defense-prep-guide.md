@@ -212,7 +212,7 @@ Reference: [docs/lab-10-resilience.md](file:///mnt/mmc-SR128_0x2b0935f3-part1/Un
    - **Redis down** -> `processing` catches `RedisError`, returns **`503`** on `GET /stats`.
 3. **Zero Data Loss (Kafka Buffering + Manual Synchronous Commits):**
    - If `db` or `storage-worker` is stopped, `receiver` **keeps accepting events (201)** and buffers them durably in Redpanda (`redpanda` volume).
-   - `storage-worker` ([storage_worker.py](file:///mnt/mmc-SR128_0x2b0935f3-part1/University%20Classes/BCIT/BCIT_term_4/ACIT_3855_service_based_architecture/courseProject/storage/storage_worker.py)) sets `enable.auto.commit: False` and calls `consumer.commit(msg, asynchronous=False)` **only after** `session.commit()` succeeds.
+   - `storage-worker` ([storage_worker.py](file:///mnt/mmc-SR128_0x2b0935f3-part1/University%20Classes/BCIT/BCIT_term_4/ACIT_3855_service_based_architecture/courseProject/storage/storage_worker.py)) sets `enable.auto.commit: False` and calls `consumer.commit(message=msg, asynchronous=False)` **only after** `session.commit()` succeeds.
    - On `OperationalError`, `save_to_db_with_retry()` retries 5 times with exponential backoff (`2, 4, 8, 16, 30s` = ~60s window).
    - Malformed JSON messages are logged and committed so a "poison pill" doesn't stall the consumer forever.
 4. **At-Least-Once Delivery + Idempotency (No Duplicates):**
