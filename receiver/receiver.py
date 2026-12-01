@@ -81,7 +81,7 @@ async def login_event(body):
 
         # 3. Log the response from kafka (DEBUG level)
         logger.debug(
-            f"Publisohed login event to Kafka (trace_id: {body['trace_id']}) to partition {metadata.partition}, offset {metadata.offset}"
+            f"Published login event to Kafka (trace_id: {body['trace_id']}) to partition {metadata.partition}, offset {metadata.offset}"
         )
         return NoContent, 201
     except (KafkaError, asyncio.TimeoutError) as e:
